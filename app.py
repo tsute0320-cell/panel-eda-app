@@ -4,21 +4,55 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-plt.rcParams["font.family"] = [
-    "Meiryo",
-    "Yu Gothic",
-    "MS Gothic",
-    "Hiragino Sans",
-    "Noto Sans CJK JP",
-    "sans-serif",
-]
-plt.rcParams["axes.unicode_minus"] = False
+import os
+from matplotlib import font_manager as fm
 
-plt.rcParams["font.family"] = ["Meiryo", "Yu Gothic", "MS Gothic", "Hiragino Sans", "sans-serif"]
-plt.rcParams["axes.unicode_minus"] = False
+def setup_japanese_font():
+    # クラウド（Linux）側：インストール済み日本語フォントを直接登録
+    search_dir = "/usr/share/fonts"
+    candidates = []
+    if os.path.exists(search_dir):
+        for root, _, files in os.walk(search_dir):
+            for f in files:
+                fl = f.lower()
+                if fl.endswith((".ttf", ".otf", ".ttc")) and any(
+                    k in fl for k in ["ipag", "ipaexg", "notosanscjk", "notosansjp", "vlgothic"]
+                ):
+                    candidates.append(os.path.join(root, f))
+
+    candidates.sort(
+        key=lambda p: (
+            0 if "ipagp" in os.path.basename(p).lower()
+            else (1 if "ipa" in os.path.basename(p).lower() else 2),
+            p,
+        )
+    )
+
+    for path in candidates:
+        try:
+            fm.fontManager.addfont(path)
+            font_name = fm.FontProperties(fname=path).get_name()
+            plt.rcParams["font.family"] = font_name
+            plt.rcParams["axes.unicode_minus"] = False
+            return font_name
+        except Exception:
+            continue
+
+    # ローカル（Windows / Mac）用フォールバック
+    plt.rcParams["font.family"] = [
+        "Meiryo", "Yu Gothic", "MS Gothic", "Hiragino Sans", "sans-serif"
+    ]
+    plt.rcParams["axes.unicode_minus"] = False
+    return None
+
+loaded_font = setup_japanese_font()
+
+
 
 st.set_page_config(page_title="Panel EDA Checker", layout="wide")
 st.title("パネルデータ探索・チェックツール")
+
+st.sidebar.caption(f"グラフフォント: {loaded_font}")
 
 # --- サイドバー：読み込み・キー設定 ---
 st.sidebar.header("1. データ読み込み")
